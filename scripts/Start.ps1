@@ -53,7 +53,21 @@ $project = 'src\HomeMenu.Wpf\HomeMenu.Wpf.csproj'
 $bin = 'src\HomeMenu.Wpf\bin\Release\net8.0-windows'
 $env:DOTNET_ROOT = Split-Path -Parent $dotnet
 $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
-Write-Host 'Подготовка HomeMenu...'
-& $dotnet build $project -c Release -p:RestoreLockedMode=true --nologo -v quiet
-if ($LASTEXITCODE -ne 0) { throw 'Не удалось собрать приложение.' }
-Start-Process -FilePath $dotnet -ArgumentList 'HomeMenu.Wpf.dll' -WorkingDirectory (Resolve-Path -LiteralPath $bin).Path
+$app = Join-Path $bin 'HomeMenu.Wpf.exe'
+$stamp = Join-Path $bin 'startup.inputs'
+# Повторный запуск без сети. Изменение исходников или состава проекта требует новой сборки.
+$inputs = Get-ChildItem -LiteralPath 'src' -Recurse -File | Where-Object { $_.FullName.Substring($PWD.Path.Length) -notmatch '\\(bin|obj)\\' }
+$inputs += Get-Item -LiteralPath 'Directory.Build.props'
+$state = ($inputs | Sort-Object FullName | ForEach-Object {
+    "$($_.FullName) $($_.Length) $($_.LastWriteTimeUtc.Ticks)"
+}) -join "`n"
+if (!(Test-Path -LiteralPath $app) -or !(Test-Path -LiteralPath $stamp) -or
+    [IO.File]::ReadAllText((Resolve-Path -LiteralPath $stamp).Path) -ne $state) {
+    if (Test-Path -LiteralPath $stamp) { Remove-Item -LiteralPath $stamp }
+    Write-Host 'Сборка HomeMenu...'
+    & $dotnet build $project -c Release -p:RestoreLockedMode=true --nologo -v quiet
+    if ($LASTEXITCODE -ne 0) { throw 'Не удалось собрать приложение.' }
+    [IO.File]::WriteAllText((Join-Path $PWD $stamp), $state)
+}
+$env:DOTNET_ROOT_X64 = $env:DOTNET_ROOT
+Start-Process -FilePath (Resolve-Path -LiteralPath $app).Path
