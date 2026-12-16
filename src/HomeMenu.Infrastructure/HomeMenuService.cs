@@ -50,7 +50,9 @@ public sealed class HomeMenuService(DatabaseRuntime runtime, UserSession session
         {
             await using var db = runtime.CreateContext(); var normalized = login.ToUpperInvariant();
             if (await db.Users.AnyAsync(x => x.NormalizedLogin == normalized)) throw new BusinessException("Этот логин уже занят.");
-            var user = new User { Login = login, NormalizedLogin = normalized, DisplayName = name };
+            // Владелец новой базы получает права на общие справочники.
+            var role = await db.Users.AnyAsync() ? UserRole.User : UserRole.Administrator;
+            var user = new User { Login = login, NormalizedLogin = normalized, DisplayName = name, Role = role };
             user.PasswordHash = hasher.HashPassword(user, password); db.Users.Add(user); await db.SaveChangesAsync(); runtime.Revision++;
         }
         finally { runtime.Gate.Release(); }
@@ -101,11 +103,19 @@ public sealed class HomeMenuService(DatabaseRuntime runtime, UserSession session
         var n = Rules.Normalize(name); var c = Rules.Normalize(category);
         return (await db.Products.AsNoTracking().ToListAsync()).Where(p => p.NormalizedName.Contains(n) && Rules.Normalize(p.Category).Contains(c)).OrderBy(p => p.Name).ToList();
     });
+    // Проверка выполняется в той же транзакции, что и запись в справочник.
+    private static async Task RequireAdminAsync(AppDbContext db, int id)
+    {
+        if (!await db.Users.AnyAsync(u => u.Id == id && u.Role == UserRole.Administrator))
+            throw new BusinessException("Изменять справочники может только администратор.");
+    }
+
     public Task<int> SaveProductAsync(Product input)
     {
         Rules.Product(input);
         return Write(async (db, id) =>
         {
+            await RequireAdminAsync(db, id);
             if (await db.Products.AnyAsync(x => x.NormalizedName == input.NormalizedName && x.Id != input.Id)) throw new BusinessException("Продукт с таким названием уже есть.");
             var p = input.Id == 0 ? new Product() : await db.Products.FindAsync(input.Id) ?? throw new BusinessException("Продукт не найден.");
             p.Name = input.Name; p.NormalizedName = input.NormalizedName; p.Category = input.Category; p.CaloriesPer100g = input.CaloriesPer100g;
@@ -115,6 +125,7 @@ public sealed class HomeMenuService(DatabaseRuntime runtime, UserSession session
     }
     public Task DeleteProductAsync(int productId) => Write(async (db, id) =>
     {
+        await RequireAdminAsync(db, id);
         if (await db.Ingredients.AnyAsync(x => x.ProductId == productId) || await db.PantryStocks.AnyAsync(x => x.ProductId == productId)
             || await db.MenuIngredientSnapshots.AnyAsync(x => x.ProductId == productId) || await db.UserExcludedProducts.AnyAsync(x => x.ProductId == productId))
             throw new BusinessException("Продукт используется в рецепте, запасах, исключениях или истории меню; удаление запрещено.");
@@ -134,6 +145,7 @@ public sealed class HomeMenuService(DatabaseRuntime runtime, UserSession session
         Rules.Recipe(input);
         return Write(async (db, id) =>
         {
+            await RequireAdminAsync(db, id);
             var ids = input.Ingredients.Select(i => i.ProductId).ToArray();
             if (await db.Products.CountAsync(p => ids.Contains(p.Id)) != ids.Length) throw new BusinessException("Один из продуктов рецепта не найден.");
             var r = input.Id == 0 ? new Recipe() : await db.Recipes.Include(r => r.Ingredients).SingleOrDefaultAsync(r => r.Id == input.Id) ?? throw new BusinessException("Рецепт не найден.");
@@ -146,6 +158,7 @@ public sealed class HomeMenuService(DatabaseRuntime runtime, UserSession session
     }
     public Task DeleteRecipeAsync(int recipeId) => Write(async (db, id) =>
     {
+        await RequireAdminAsync(db, id);
         if (await db.WeeklyMenus.AnyAsync(m => m.RecipeId == recipeId)) throw new BusinessException("Рецепт используется в меню; удаление запрещено.");
         db.Recipes.Remove(await db.Recipes.FindAsync(recipeId) ?? throw new BusinessException("Рецепт не найден.")); return true;
     });

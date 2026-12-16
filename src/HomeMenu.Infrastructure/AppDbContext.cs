@@ -19,6 +19,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        b.Entity<User>().Property(u => u.Role).HasDefaultValue(UserRole.User);
         b.Entity<User>().HasIndex(x => x.NormalizedLogin).IsUnique();
         b.Entity<Product>().HasIndex(x => x.NormalizedName).IsUnique();
         b.Entity<Ingredient>().HasIndex(x => new { x.RecipeId, x.ProductId }).IsUnique();

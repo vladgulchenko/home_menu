@@ -8,7 +8,7 @@ tables = connection.execute("SELECT name,sql FROM sqlite_master WHERE type='tabl
 parts = ["""# Физическая база данных
 
 Схема ниже извлечена `scripts/ExportSchema.py` из реальной БД после миграции
-`20261028063030_InitialCreate`. Данные пользователей не экспортируются.
+`20261216000100_AddUserRole`. Данные пользователей не экспортируются.
 Исходники модели: `src/HomeMenu.Infrastructure/AppDbContext.cs`,
 миграция и snapshot: `src/HomeMenu.Infrastructure/Migrations/`.
 

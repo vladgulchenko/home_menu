@@ -83,6 +83,8 @@ public sealed class MainViewModel : ObservableObject
     public string RecipeDetails => SelectedRecipe?.Details ?? "Выберите рецепт, чтобы увидеть состав одной порции и инструкцию.";
     public MealDisplay? SelectedMeal { get => selectedMeal; set { Set(ref selectedMeal, value); Changed(nameof(MealDetails)); CommandManager.InvalidateRequerySuggested(); } }
     public string MealDetails => SelectedMeal?.Details ?? "Выберите блюдо в сетке недели, чтобы увидеть его состав и инструкцию.";
+    public bool CanEditCatalog => session.CanEditCatalog;
+    public string RoleName => CanEditCatalog ? "Администратор" : "Пользователь";
     public string UserName => session.Require().DisplayName;
     public string ProfileText { get => profileText; private set => Set(ref profileText, value); }
     public string SummaryText { get => summaryText; private set => Set(ref summaryText, value); }
@@ -125,11 +127,11 @@ public sealed class MainViewModel : ObservableObject
         week = Rules.Monday(runtime.Today).ToDateTime(TimeOnly.MinValue); MealFilter = MealFilters[0];
         AsyncCommand Command(Func<Task> action, Func<bool>? can = null) => new(() => Run(action), () => Idle && (can?.Invoke() ?? true));
         Refresh = Command(LoadAll); EditProfile = Command(EditProfileAsync); SavePreferences = Command(SavePreferencesAsync);
-        SearchProducts = Command(LoadProducts); AddProduct = Command(() => ProductEditor(null)); EditProduct = Command(() => ProductEditor(SelectedProduct), () => SelectedProduct != null);
-        DeleteProduct = Command(async () => { if (dialogs.Confirm($"Удалить продукт «{SelectedProduct!.Name}»?")) { await service.DeleteProductAsync(SelectedProduct.Id); await LoadAll(); } }, () => SelectedProduct != null);
+        SearchProducts = Command(LoadProducts); AddProduct = Command(() => ProductEditor(null), () => CanEditCatalog); EditProduct = Command(() => ProductEditor(SelectedProduct), () => CanEditCatalog && SelectedProduct != null);
+        DeleteProduct = Command(async () => { if (dialogs.Confirm($"Удалить продукт «{SelectedProduct!.Name}»?")) { await service.DeleteProductAsync(SelectedProduct.Id); await LoadAll(); } }, () => CanEditCatalog && SelectedProduct != null);
         SearchRecipes = Command(LoadRecipes); ResetRecipeFilters = Command(async () => { RecipeSearch = ""; MaxPrice = ""; MealFilter = MealFilters[0]; IngredientFilter = null; Changed(nameof(RecipeSearch)); Changed(nameof(MaxPrice)); Changed(nameof(MealFilter)); Changed(nameof(IngredientFilter)); await LoadRecipes(); });
-        AddRecipe = Command(() => RecipeEditor(null)); EditRecipe = Command(() => RecipeEditor(SelectedRecipe?.Recipe), () => SelectedRecipe != null);
-        DeleteRecipe = Command(async () => { if (dialogs.Confirm($"Удалить рецепт «{SelectedRecipe!.Name}»?")) { await service.DeleteRecipeAsync(SelectedRecipe.Recipe.Id); await LoadAll(); } }, () => SelectedRecipe != null);
+        AddRecipe = Command(() => RecipeEditor(null), () => CanEditCatalog); EditRecipe = Command(() => RecipeEditor(SelectedRecipe?.Recipe), () => CanEditCatalog && SelectedRecipe != null);
+        DeleteRecipe = Command(async () => { if (dialogs.Confirm($"Удалить рецепт «{SelectedRecipe!.Name}»?")) { await service.DeleteRecipeAsync(SelectedRecipe.Recipe.Id); await LoadAll(); } }, () => CanEditCatalog && SelectedRecipe != null);
         AddLot = Command(() => LotEditor(null)); EditLot = Command(() => LotEditor(SelectedStock?.Stock), () => SelectedStock != null);
         DeleteLot = Command(async () => { if (dialogs.Confirm("Удалить выбранную партию?")) { await service.DeleteLotAsync(SelectedStock!.Stock.Id); await LoadAll(); } }, () => SelectedStock != null);
         LoadWeek = Command(LoadPlan); Generate = Command(GenerateAsync); Replace = Command(ReplaceAsync, () => SelectedMeal?.Meal.CookedAtUtc == null && SelectedMeal != null);

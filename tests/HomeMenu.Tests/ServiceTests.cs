@@ -24,7 +24,8 @@ public sealed class ServiceTests
     {
         await using var f = new TestDatabase(); await f.Initialize(); var plan = await f.Generate();
         await f.Runtime.InitializeAsync();
-        await using var db = f.Runtime.CreateContext(); Assert.Single(await db.Database.GetAppliedMigrationsAsync());
+        await using var db = f.Runtime.CreateContext(); Assert.Equal(new[] { "20261028063030_InitialCreate", "20261216000100_AddUserRole" },
+            (await db.Database.GetAppliedMigrationsAsync()).ToArray());
         Assert.Equal(17, await db.Products.CountAsync()); Assert.Equal(9, await db.Recipes.CountAsync()); Assert.Single(await db.Users.ToListAsync());
         var reopened = new DatabaseRuntime(f.Path, new FixedClock()); await reopened.InitializeAsync(); var session = new UserSession(); var service = new HomeMenuService(reopened, session);
         await service.LoginAsync("TEST.USER", "test-pass-2026"); Assert.Equal(21, (await service.GetWeekAsync(plan.WeekStart))!.Meals.Count);

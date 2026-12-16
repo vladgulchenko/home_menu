@@ -83,8 +83,38 @@ internal static partial class Program
                 tabs.SelectedIndex = 4; await Frame();
                 Require(dialogs.Errors.Count == 0, "No errors from ViewModel commands"); Require(trace.Errors.Count == 0, "No WPF binding warnings/errors");
                 vm.Logout.Execute(null); Require(sessionIsCleared(session) && vm.Days.Count == 0 && vm.Pantry.Count == 0, "Logout clears session and private collections");
+                // Проверка доступности команд с выбранными строками для обеих ролей.
+                await service.RegisterAsync("ui.member", "Участник", "fixture-user", "fixture-user");
+                await service.LoginAsync("ui.member", "fixture-user");
+                var member = new MainViewModel(service, session, runtime, dialogs, service.Logout);
+                main.DataContext = member;
+                await member.InitializeAsync();
+                tabs.SelectedIndex = 1;
+                await Frame();
+                member.SelectedProduct = member.Products.First();
+                member.SelectedRecipe = member.Recipes.First();
+                Require(member.RoleName == "Пользователь" && member.SearchProducts.CanExecute(null)
+                    && member.SearchRecipes.CanExecute(null) && member.AddLot.CanExecute(null),
+                    "Member can search catalogs and add personal stock");
+                Require(!member.AddProduct.CanExecute(null) && !member.EditProduct.CanExecute(null)
+                    && !member.DeleteProduct.CanExecute(null) && !member.AddRecipe.CanExecute(null)
+                    && !member.EditRecipe.CanExecute(null) && !member.DeleteRecipe.CanExecute(null),
+                    "Member has read-only catalog commands");
+                await Frame();
+                Capture(main, "09-user-catalog");
+                member.Logout.Execute(null);
                 // Restore only this synthetic fixture session for the optional preview.
                 await service.LoginAsync("ui.fixture", "fixture-password"); await vm.InitializeAsync();
+                main.DataContext = vm;
+                vm.SelectedProduct = vm.Products.First();
+                vm.SelectedRecipe = vm.Recipes.First();
+                Require(vm.RoleName == "Администратор" && vm.AddProduct.CanExecute(null)
+                    && vm.EditProduct.CanExecute(null) && vm.DeleteProduct.CanExecute(null)
+                    && vm.AddRecipe.CanExecute(null) && vm.EditRecipe.CanExecute(null)
+                    && vm.DeleteRecipe.CanExecute(null), "Administrator has catalog write commands");
+                await Frame();
+                Capture(main, "10-admin-catalog");
+                tabs.SelectedIndex = 4;
                 checks.Add("DATABASE " + path);
                 WriteResults(); result = 0;
                 if (args.Contains("--interactive")) { Console.WriteLine("Interactive preview ready. Close the window to finish."); main.Closed += (_, _) => app.Shutdown(); }

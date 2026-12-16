@@ -53,12 +53,13 @@ public sealed class InstanceLease : IDisposable
     public void Dispose() { if (owned) { owned = false; mutex.ReleaseMutex(); mutex.Dispose(); } }
 }
 
-public sealed record SessionTicket(int UserId, string DisplayName);
+public sealed record SessionTicket(int UserId, string DisplayName, UserRole Role);
 public sealed class UserSession
 {
     private SessionTicket? current;
+    public bool CanEditCatalog => Volatile.Read(ref current)?.Role == UserRole.Administrator;
     public SessionTicket Require() => Volatile.Read(ref current) ?? throw new BusinessException("Войдите в учетную запись.");
-    internal void Set(User user) => Volatile.Write(ref current, new SessionTicket(user.Id, user.DisplayName));
+    internal void Set(User user) => Volatile.Write(ref current, new SessionTicket(user.Id, user.DisplayName, user.Role));
     public void Clear() => Volatile.Write(ref current, null);
     internal void Verify(SessionTicket ticket)
     {

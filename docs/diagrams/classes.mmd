@@ -1,5 +1,12 @@
 classDiagram
+    class UserRole {
+      <<enumeration>>
+      User
+      Administrator
+    }
+    User ..> UserRole
     class User {
+      UserRole Role
       int Id
       string Login
       string NormalizedLogin

@@ -1,5 +1,6 @@
 namespace HomeMenu.Core;
 
+public enum UserRole { User = 0, Administrator = 1 }
 public enum Sex { Male, Female }
 public enum ActivityLevel { Sedentary, Light, Moderate, Active, VeryActive }
 public enum MealType { Breakfast, Lunch, Dinner }
@@ -11,6 +12,7 @@ public sealed class User
     public string Login { get; set; } = "";
     public string NormalizedLogin { get; set; } = "";
     public string PasswordHash { get; set; } = "";
+    public UserRole Role { get; set; }
     public Sex? Sex { get; set; }
     public int? Age { get; set; }
     public decimal? HeightCm { get; set; }

@@ -1,13 +1,17 @@
 @startuml
 left to right direction
 actor "Пользователь" as User
+actor "Администратор" as Admin
+Admin --|> User
 rectangle "HomeMenu — локальная установка" {
   usecase "Регистрация / вход / выход" as Auth
   usecase "Профиль и расчет норм" as Profile
   usecase "Исключения продуктов" as Exclusions
   usecase "Проверка исключений" as CheckExclusions
-  usecase "Общие продукты: CRUD и поиск" as Products
-  usecase "Общие рецепты: CRUD и фильтры" as Recipes
+  usecase "Поиск продуктов" as Products
+  usecase "Поиск рецептов" as Recipes
+  usecase "Ведение справочника продуктов" as EditProducts
+  usecase "Ведение справочника рецептов" as EditRecipes
   usecase "Учет партий и годности" as Pantry
   usecase "Генерация недели / отмена" as Generate
   usecase "Ручная замена блюда" as Replace
@@ -16,6 +20,8 @@ rectangle "HomeMenu — локальная установка" {
   usecase "Список дефицита по датам" as Shopping
   usecase "Плановые КБЖУ и стоимость" as Stats
 }
+Admin --> EditProducts
+Admin --> EditRecipes
 User --> Auth
 User --> Profile
 User --> Exclusions

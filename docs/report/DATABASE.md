@@ -1,7 +1,7 @@
 # Физическая база данных
 
 Схема ниже извлечена `scripts/ExportSchema.py` из реальной БД после миграции
-`20261028063030_InitialCreate`. Данные пользователей не экспортируются.
+`20261216000100_AddUserRole`. Данные пользователей не экспортируются.
 Исходники модели: `src/HomeMenu.Infrastructure/AppDbContext.cs`,
 миграция и snapshot: `src/HomeMenu.Infrastructure/Migrations/`.
 
@@ -35,21 +35,13 @@ SQL взят из sqlite_master; имена и CHECK соответствуют 
 
 ```sql
 CREATE TABLE "Ingredients" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_Ingredients" PRIMARY KEY AUTOINCREMENT,
-
     "RecipeId" INTEGER NOT NULL,
-
     "ProductId" INTEGER NOT NULL,
-
     "QuantityGramsScaled" INTEGER NOT NULL,
-
     CONSTRAINT "CK_Ingredient_Grams" CHECK (QuantityGramsScaled BETWEEN 1 AND 10000000),
-
     CONSTRAINT "FK_Ingredients_Products_ProductId" FOREIGN KEY ("ProductId") REFERENCES "Products" ("Id") ON DELETE RESTRICT,
-
     CONSTRAINT "FK_Ingredients_Recipes_RecipeId" FOREIGN KEY ("RecipeId") REFERENCES "Recipes" ("Id") ON DELETE CASCADE
-
 );
 ```
 
@@ -62,35 +54,20 @@ CREATE UNIQUE INDEX "IX_Ingredients_RecipeId_ProductId" ON "Ingredients" ("Recip
 
 ```sql
 CREATE TABLE "MenuIngredientSnapshots" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_MenuIngredientSnapshots" PRIMARY KEY AUTOINCREMENT,
-
     "WeeklyMenuId" INTEGER NOT NULL,
-
     "ProductId" INTEGER NOT NULL,
-
     "ProductNameSnapshot" TEXT NOT NULL,
-
     "CategorySnapshot" TEXT NOT NULL,
-
     "QuantityGramsScaled" INTEGER NOT NULL,
-
     "CaloriesPer100gScaled" INTEGER NOT NULL,
-
     "ProteinPer100gScaled" INTEGER NOT NULL,
-
     "FatPer100gScaled" INTEGER NOT NULL,
-
     "CarbsPer100gScaled" INTEGER NOT NULL,
-
     "PricePer100gScaled" INTEGER NOT NULL,
-
     CONSTRAINT "CK_Snapshot_Values" CHECK (CaloriesPer100gScaled BETWEEN 0 AND 100000 AND ProteinPer100gScaled BETWEEN 0 AND 10000 AND FatPer100gScaled BETWEEN 0 AND 10000 AND CarbsPer100gScaled BETWEEN 0 AND 10000 AND ProteinPer100gScaled + FatPer100gScaled + CarbsPer100gScaled <= 10000 AND QuantityGramsScaled BETWEEN 1 AND 10000000 AND PricePer100gScaled BETWEEN 0 AND 100000000),
-
     CONSTRAINT "FK_MenuIngredientSnapshots_Products_ProductId" FOREIGN KEY ("ProductId") REFERENCES "Products" ("Id") ON DELETE RESTRICT,
-
     CONSTRAINT "FK_MenuIngredientSnapshots_WeeklyMenus_WeeklyMenuId" FOREIGN KEY ("WeeklyMenuId") REFERENCES "WeeklyMenus" ("Id") ON DELETE CASCADE
-
 );
 ```
 
@@ -103,33 +80,19 @@ CREATE UNIQUE INDEX "IX_MenuIngredientSnapshots_WeeklyMenuId_ProductId" ON "Menu
 
 ```sql
 CREATE TABLE "MenuPlans" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_MenuPlans" PRIMARY KEY AUTOINCREMENT,
-
     "UserId" INTEGER NOT NULL,
-
     "WeekStart" TEXT NOT NULL,
-
     "DailyCalorieTargetScaled" INTEGER NOT NULL,
-
     "ProteinTargetGramsScaled" INTEGER NOT NULL,
-
     "FatTargetGramsScaled" INTEGER NOT NULL,
-
     "CarbsTargetGramsScaled" INTEGER NOT NULL,
-
     "BudgetScaled" INTEGER NOT NULL,
-
     "ExcludedProductIdsJson" TEXT NOT NULL,
-
     "CreatedAtUtc" TEXT NOT NULL,
-
     "Version" INTEGER NOT NULL,
-
     CONSTRAINT "CK_Plan_Values" CHECK (DailyCalorieTargetScaled > 0 AND ProteinTargetGramsScaled >= 0 AND FatTargetGramsScaled >= 0 AND CarbsTargetGramsScaled >= 0 AND BudgetScaled BETWEEN 0 AND 10000000000 AND Version > 0),
-
     CONSTRAINT "FK_MenuPlans_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
-
 );
 ```
 
@@ -141,23 +104,14 @@ CREATE UNIQUE INDEX "IX_MenuPlans_UserId_WeekStart" ON "MenuPlans" ("UserId", "W
 
 ```sql
 CREATE TABLE "PantryStocks" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_PantryStocks" PRIMARY KEY AUTOINCREMENT,
-
     "UserId" INTEGER NOT NULL,
-
     "ProductId" INTEGER NOT NULL,
-
     "QuantityGramsScaled" INTEGER NOT NULL,
-
     "ExpiryDate" TEXT NULL,
-
     CONSTRAINT "CK_Stock_Grams" CHECK (QuantityGramsScaled BETWEEN 0 AND 1000000000),
-
     CONSTRAINT "FK_PantryStocks_Products_ProductId" FOREIGN KEY ("ProductId") REFERENCES "Products" ("Id") ON DELETE RESTRICT,
-
     CONSTRAINT "FK_PantryStocks_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
-
 );
 ```
 
@@ -170,27 +124,16 @@ CREATE INDEX "IX_PantryStocks_UserId_ProductId_ExpiryDate" ON "PantryStocks" ("U
 
 ```sql
 CREATE TABLE "Products" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_Products" PRIMARY KEY AUTOINCREMENT,
-
     "Name" TEXT NOT NULL,
-
     "NormalizedName" TEXT NOT NULL,
-
     "Category" TEXT NOT NULL,
-
     "CaloriesPer100gScaled" INTEGER NOT NULL,
-
     "ProteinPer100gScaled" INTEGER NOT NULL,
-
     "FatPer100gScaled" INTEGER NOT NULL,
-
     "CarbsPer100gScaled" INTEGER NOT NULL,
-
     "PricePer100gScaled" INTEGER NOT NULL,
-
     CONSTRAINT "CK_Product_Values" CHECK (CaloriesPer100gScaled BETWEEN 0 AND 100000 AND ProteinPer100gScaled BETWEEN 0 AND 10000 AND FatPer100gScaled BETWEEN 0 AND 10000 AND CarbsPer100gScaled BETWEEN 0 AND 10000 AND ProteinPer100gScaled + FatPer100gScaled + CarbsPer100gScaled <= 10000 AND PricePer100gScaled BETWEEN 0 AND 100000000)
-
 );
 ```
 
@@ -202,21 +145,13 @@ CREATE UNIQUE INDEX "IX_Products_NormalizedName" ON "Products" ("NormalizedName"
 
 ```sql
 CREATE TABLE "Recipes" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_Recipes" PRIMARY KEY AUTOINCREMENT,
-
     "Name" TEXT NOT NULL,
-
     "MealType" INTEGER NOT NULL,
-
     "DishCategory" TEXT NULL,
-
     "Instructions" TEXT NOT NULL,
-
     "CookingMinutes" INTEGER NOT NULL,
-
     CONSTRAINT "CK_Recipe_Values" CHECK (MealType IN (0,1,2) AND CookingMinutes BETWEEN 1 AND 1440)
-
 );
 ```
 
@@ -224,17 +159,11 @@ CREATE TABLE "Recipes" (
 
 ```sql
 CREATE TABLE "UserExcludedProducts" (
-
     "UserId" INTEGER NOT NULL,
-
     "ProductId" INTEGER NOT NULL,
-
     CONSTRAINT "PK_UserExcludedProducts" PRIMARY KEY ("UserId", "ProductId"),
-
     CONSTRAINT "FK_UserExcludedProducts_Products_ProductId" FOREIGN KEY ("ProductId") REFERENCES "Products" ("Id") ON DELETE RESTRICT,
-
     CONSTRAINT "FK_UserExcludedProducts_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE RESTRICT
-
 );
 ```
 
@@ -246,31 +175,18 @@ CREATE INDEX "IX_UserExcludedProducts_ProductId" ON "UserExcludedProducts" ("Pro
 
 ```sql
 CREATE TABLE "Users" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_Users" PRIMARY KEY AUTOINCREMENT,
-
     "DisplayName" TEXT NOT NULL,
-
     "Login" TEXT NOT NULL,
-
     "NormalizedLogin" TEXT NOT NULL,
-
     "PasswordHash" TEXT NOT NULL,
-
     "Sex" INTEGER NULL,
-
     "Age" INTEGER NULL,
-
     "HeightCmScaled" INTEGER NULL,
-
     "WeightKgScaled" INTEGER NULL,
-
     "ActivityLevel" INTEGER NULL,
-
-    "WeeklyBudgetScaled" INTEGER NOT NULL,
-
+    "WeeklyBudgetScaled" INTEGER NOT NULL, "Role" INTEGER NOT NULL DEFAULT 0,
     CONSTRAINT "CK_User_Profile" CHECK ((Sex IS NULL OR Sex IN (0,1)) AND (Age IS NULL OR Age BETWEEN 18 AND 100) AND (HeightCmScaled IS NULL OR HeightCmScaled BETWEEN 10000 AND 25000) AND (WeightKgScaled IS NULL OR WeightKgScaled BETWEEN 3000 AND 30000) AND (ActivityLevel IS NULL OR ActivityLevel BETWEEN 0 AND 4) AND WeeklyBudgetScaled BETWEEN 0 AND 10000000000)
-
 );
 ```
 
@@ -282,29 +198,17 @@ CREATE UNIQUE INDEX "IX_Users_NormalizedLogin" ON "Users" ("NormalizedLogin");
 
 ```sql
 CREATE TABLE "WeeklyMenus" (
-
     "Id" INTEGER NOT NULL CONSTRAINT "PK_WeeklyMenus" PRIMARY KEY AUTOINCREMENT,
-
     "MenuPlanId" INTEGER NOT NULL,
-
     "Date" TEXT NOT NULL,
-
     "MealType" INTEGER NOT NULL,
-
     "RecipeId" INTEGER NOT NULL,
-
     "RecipeNameSnapshot" TEXT NOT NULL,
-
     "InstructionsSnapshot" TEXT NOT NULL,
-
     "CookedAtUtc" TEXT NULL,
-
     CONSTRAINT "CK_Menu_Meal" CHECK (MealType IN (0,1,2)),
-
     CONSTRAINT "FK_WeeklyMenus_MenuPlans_MenuPlanId" FOREIGN KEY ("MenuPlanId") REFERENCES "MenuPlans" ("Id") ON DELETE CASCADE,
-
     CONSTRAINT "FK_WeeklyMenus_Recipes_RecipeId" FOREIGN KEY ("RecipeId") REFERENCES "Recipes" ("Id") ON DELETE RESTRICT
-
 );
 ```
 
@@ -317,11 +221,8 @@ CREATE INDEX "IX_WeeklyMenus_RecipeId" ON "WeeklyMenus" ("RecipeId");
 
 ```sql
 CREATE TABLE "__EFMigrationsHistory" (
-
     "MigrationId" TEXT NOT NULL CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY,
-
     "ProductVersion" TEXT NOT NULL
-
 );
 ```
 
