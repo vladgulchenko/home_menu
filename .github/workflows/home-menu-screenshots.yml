@@ -1,0 +1,31 @@
+name: Capture HomeMenu WPF windows
+on:
+  push:
+    branches: [docs/home-menu-screenshots]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Capture application windows with the test database
+        shell: pwsh
+        run: |
+          dotnet run --project tests/HomeMenu.UiSmoke -c Release
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $shots = Get-ChildItem -Recurse -File -Filter '*.png' | Where-Object { $_.Directory.Name -eq 'screenshots' -and $_.Directory.Parent.Name -eq 'artifacts' }
+          if ($shots.Count -ne 10) { throw "Expected 10 windows, found $($shots.Count)" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: HomeMenu-WPF
+          path: '**/artifacts/screenshots/*.png'
+          if-no-files-found: error
+          retention-days: 2
