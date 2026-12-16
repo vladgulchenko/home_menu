@@ -14,3 +14,9 @@ artifacts/
 # Local temporary files
 *.tmp
 /private/
+*.db-journal
+*.sqlite
+*.sqlite3
+AGENTS.md
+AGENT.md
+.codex/

@@ -5,11 +5,11 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HomeMenu.Wpf", "src\HomeMenu.Wpf\HomeMenu.Wpf.csproj", "{24C028DB-C367-44D0-B2D4-172CD790CEC9}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HomeMenu.Core", "src\HomeMenu.Core\HomeMenu.Core.csproj", "{4A4A69B5-B93E-48D6-B68D-54DA2AB1D5F9}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HomeMenu.Infrastructure", "src\HomeMenu.Infrastructure\HomeMenu.Infrastructure.csproj", "{C56A8D0A-AAA0-4A3A-9894-9F039AF68ADF}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HomeMenu.Wpf", "src\HomeMenu.Wpf\HomeMenu.Wpf.csproj", "{24C028DB-C367-44D0-B2D4-172CD790CEC9}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject

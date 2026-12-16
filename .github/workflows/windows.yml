@@ -1,0 +1,76 @@
+name: Windows
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Build and test
+        run: |
+          dotnet restore HomeMenu.sln --locked-mode
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet build HomeMenu.sln -c Release --no-restore
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet test tests/HomeMenu.Tests -c Release --no-build
+      - name: Check WPF, data persistence and database locking
+        run: |
+          $probe = 'tests/HomeMenu.UiSmoke/bin/Release/net8.0-windows/HomeMenu.UiSmoke.dll'
+          dotnet $probe
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet $probe --restart
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          dotnet $probe --process-lock
+      - name: Check the launcher with the installed SDK
+        shell: pwsh
+        run: |
+          $env:HOMEMENU_DATABASE_PATH = Join-Path $env:RUNNER_TEMP 'test login.db'
+          & .\Start.cmd
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          for ($i = 0; $i -lt 45; $i++) {
+            $window = Get-Process dotnet -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'HomeMenu — вход'
+            if ($window) { break }
+            Start-Sleep 1
+          }
+          if (!$window -or !(Test-Path $env:HOMEMENU_DATABASE_PATH)) { throw 'Login window or SQLite database missing' }
+          $window.CloseMainWindow() | Out-Null
+          if (git status --porcelain) { git status --short; throw 'Unexpected files after startup' }
+
+  first-start:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: Проект Ани
+      - name: Test from a clean checkout without dotnet on PATH
+        working-directory: Проект Ани
+        shell: pwsh
+        run: |
+          $env:PATH = ($env:PATH.Split(';') | Where-Object { $_ -and !(Test-Path -LiteralPath (Join-Path $_ 'dotnet.exe')) }) -join ';'
+          Remove-Item Env:DOTNET_ROOT -ErrorAction Ignore
+          if (Get-Command dotnet.exe -ErrorAction Ignore) { throw 'dotnet is still on PATH' }
+          $db = Join-Path $env:LOCALAPPDATA 'HomeMenuCourse\homemenu.db'
+          foreach ($attempt in 1,2) {
+            & .\Start.cmd
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            for ($i = 0; $i -lt 45; $i++) {
+              $window = Get-Process dotnet -ErrorAction SilentlyContinue | Where-Object MainWindowTitle -eq 'HomeMenu — вход'
+              if ($window) { break }
+              Start-Sleep 1
+            }
+            if (!$window -or !(Test-Path $db)) { throw 'Login window or SQLite database missing' }
+            Write-Host "Start $attempt OK: $($window.MainWindowTitle), $((Get-Item $db).Length) bytes"
+            $window.CloseMainWindow() | Out-Null
+            if (!$window.WaitForExit(10000)) { throw 'Window did not close' }
+          }
+          if (git status --porcelain) { git status --short; throw 'Unexpected files after startup' }
