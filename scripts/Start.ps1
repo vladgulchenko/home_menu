@@ -28,7 +28,15 @@ function Get-HomeMenuDotnet {
         [IO.Directory]::CreateDirectory($temp) | Out-Null
         [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
         Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
-        if ((Get-FileHash -LiteralPath $zip -Algorithm SHA512).Hash -ne $sha512) {
+        $hasher = [Security.Cryptography.SHA512]::Create()
+        $file = [IO.File]::OpenRead($zip)
+        try {
+            $digest = [BitConverter]::ToString($hasher.ComputeHash($file)).Replace('-', '')
+        } finally {
+            $file.Dispose()
+            $hasher.Dispose()
+        }
+        if ($digest -ne $sha512) {
             throw 'Не совпала контрольная сумма архива .NET. Повторите запуск.'
         }
         Add-Type -AssemblyName System.IO.Compression.FileSystem
